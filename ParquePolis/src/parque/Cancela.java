@@ -5,7 +5,7 @@ import util.LogUtil;
 
 public class Cancela {
     private boolean aberta;
-    private Sensor sensor;
+    final private Sensor sensor;
 
     public Cancela() {
         this.aberta = false;

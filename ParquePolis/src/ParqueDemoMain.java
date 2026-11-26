@@ -15,7 +15,12 @@ public class ParqueDemoMain {
 
         // Ativa modo de simulação para cálculo acelerado de duração no Ticket.
         System.setProperty("parque.modoSimulacao", "true");
-        System.setProperty("parque.precoUnidadeTempo", "0.50");
+
+        // Tarifário reduzido para a demo produzir valores visíveis em poucos segundos (ver BUSINESS_RULES.md).
+        System.setProperty("parque.precoFracao", "0.50");
+        System.setProperty("parque.duracaoFracaoMinutos", "2");
+        System.setProperty("parque.toleranciaMinutos", "3");
+        System.setProperty("parque.tetoDiario", "20.00");
 
         // Criar parque com 3 lugares
         Parque parque = new Parque("ParquePolis Central", 3);
@@ -34,13 +39,21 @@ public class ParqueDemoMain {
         Ticket t1 = parque.registarEntrada(v1);
         LogUtil.info(MSG_TICKET_EMITIDO, t1.getId(), t1.getVeiculo().getMatricula(), parque.lugaresDisponiveis());
 
-        WaitUtil.waitNoLongerThan(0.5);
+        // BR-01 — o mesmo veículo não pode entrar duas vezes
+        LogUtil.info("Veículo {0} a tentar entrar outra vez...", v1);
+        try {
+            parque.registarEntrada(new Veiculo("AA-12-BB"));
+        } catch (IllegalStateException e) {
+            LogUtil.warning("  Entrada recusada: {0}", e.getMessage());
+        }
+
+        WaitUtil.waitNoLongerThan(1);
 
         LogUtil.info(MSG_VEICULO_ENTRAR, v2);
         Ticket t2 = parque.registarEntrada(v2);
         LogUtil.info(MSG_TICKET_EMITIDO, t2.getId(), t2.getVeiculo().getMatricula(), parque.lugaresDisponiveis());
 
-        WaitUtil.waitNoLongerThan(0.5);
+        WaitUtil.waitNoLongerThan(1);
 
         LogUtil.info(MSG_VEICULO_ENTRAR, v3);
         Ticket t3 = parque.registarEntrada(v3);
@@ -58,13 +71,31 @@ public class ParqueDemoMain {
         // --- Saídas ---
         LogUtil.info("--- SAÍDAS ---");
 
-        // Simular tempo de estacionamento (2 minutos → tarifa mínima de 1 hora)
+        // Simular tempo de estacionamento (em modo simulação, 500 ms = 1 minuto)
         LogUtil.info("A simular tempo de estacionamento...");
         WaitUtil.waitNoLongerThan(3);
 
         LogUtil.info(MSG_VEICULO_SAIR, v1, t1.getId());
         double tarifa1 = parque.registarSaida(t1);
         LogUtil.info(MSG_TARIFA, t1.getDuracao(), String.format("%.2f", tarifa1));
+
+        // BR-03 — um ticket já fechado não pode ser usado de novo
+        LogUtil.info("Nova tentativa de saída com o ticket #{0}...", t1.getId());
+        try {
+            parque.registarSaida(t1);
+        } catch (IllegalStateException e) {
+            LogUtil.warning("  Saída recusada: {0}", e.getMessage());
+        }
+
+        // BR-03 — um ticket emitido por outro parque é recusado
+        Parque outroParque = new Parque("ParquePolis Norte", 1);
+        Ticket ticketAlheio = outroParque.registarEntrada(new Veiculo("ZZ-99-ZZ"));
+        LogUtil.info("Tentativa de saída com o ticket #{0} do parque \"{1}\"...", ticketAlheio.getId(), outroParque.getNomeDoParque());
+        try {
+            parque.registarSaida(ticketAlheio);
+        } catch (IllegalStateException e) {
+            LogUtil.warning("  Saída recusada: {0}", e.getMessage());
+        }
 
         WaitUtil.waitNoLongerThan(1);
 

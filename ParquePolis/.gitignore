@@ -24,7 +24,12 @@ bin/
 /.nb-gradle/
 
 ### VS Code ###
-.vscode/
+.vscode/*
+!.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
 
 ### Mac OS ###
 .DS_Store
+### Dependências descarregadas por run-tests ###
+lib/

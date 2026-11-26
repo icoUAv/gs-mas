@@ -1,0 +1,6 @@
+{
+  // Projeto Java sem Maven/Gradle: fontes, testes e JUnit (descarregada por run-tests para lib/)
+  "java.project.sourcePaths": ["src", "test"],
+  "java.project.referencedLibraries": ["lib/**/*.jar"],
+  "java.project.outputPath": "out/vscode"
+}

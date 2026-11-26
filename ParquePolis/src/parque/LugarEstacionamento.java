@@ -1,7 +1,7 @@
 package parque;
 
 public class LugarEstacionamento {
-    private int numero;
+    final private int numero;
     private boolean ocupado;
     private Veiculo veiculoAtual;
 

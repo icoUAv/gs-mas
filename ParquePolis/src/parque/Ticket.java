@@ -1,60 +1,57 @@
 package parque;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.Duration;
 
 public class Ticket {
+    /** Em modo de simulação, 500 ms reais correspondem a 1 minuto de estadia. */
+    private static final long FATOR_SIMULACAO = Duration.ofMinutes(1).toMillis() / 500;
+
     private static int contadorId = 1;
 
     private final boolean usarModoSimulacao;
-    private final double precoUnidadeTempo;
+    private final Tarifario tarifario;
+    private final Clock relogio;
 
     private int id;
     private Veiculo veiculo;
     private LocalDateTime horaEntrada;
     private LocalDateTime horaSaida;
-    private long duracao;
+    private Duration duracao;
     private double tarifa;
 
-    public Ticket(Veiculo veiculo) {
+    Ticket(Veiculo veiculo, Tarifario tarifario, Clock relogio) {
         this.id = contadorId++;
         this.veiculo = veiculo;
-        this.horaEntrada = LocalDateTime.now();
-
+        this.tarifario = tarifario;
+        this.relogio = relogio;
+        this.horaEntrada = LocalDateTime.now(relogio);
         this.usarModoSimulacao = Boolean.parseBoolean(System.getProperty("parque.modoSimulacao", "false"));
-        this.precoUnidadeTempo = Double.parseDouble(System.getProperty( "parque.precoUnidadeTempo", "0.50"));
-
     }
 
-
-    public void registarSaida() {
-        this.horaSaida = LocalDateTime.now();
-        if (usarModoSimulacao) {
-            this.duracao = Duration.between(horaEntrada, horaSaida).toMillis() / 500; // Simula 1 minuto a cada 500ms
-        } else {
-            this.duracao = Duration.between(horaEntrada, horaSaida).toMinutes();
-        }
-
-        this.tarifa = this.duracao * precoUnidadeTempo;
+    void registarSaida() {
+        this.horaSaida = LocalDateTime.now(relogio);
+        Duration real = Duration.between(horaEntrada, horaSaida);
+        this.duracao = usarModoSimulacao ? real.multipliedBy(FATOR_SIMULACAO) : real;
+        this.tarifa = tarifario.calcular(duracao);
     }
 
-    public double calcularTarifa() {
-        if (horaSaida == null) {
-            throw new IllegalStateException("Não é possível calcular a tarifa: o ticket #" + id + " ainda está ativo.");
-        }
-        tarifa = this.duracao * precoUnidadeTempo;
-        return this.tarifa;
-    }
-
+    /** Duração da estadia, em minutos completos. */
     public long getDuracao() {
-        if (horaSaida == null) {
-            throw new IllegalStateException("Não é possível obter a duração: o ticket #" + id + " ainda está ativo.");
-        }
-        return this.duracao;
+        verificarFechado("obter a duração");
+        return duracao.toMinutes();
     }
 
     public double getTarifa() {
-        return calcularTarifa();
+        verificarFechado("calcular a tarifa");
+        return tarifa;
+    }
+
+    private void verificarFechado(String operacao) {
+        if (horaSaida == null) {
+            throw new IllegalStateException("Não é possível " + operacao + ": o ticket #" + id + " ainda está ativo.");
+        }
     }
 
     public int getId() { return id; }
